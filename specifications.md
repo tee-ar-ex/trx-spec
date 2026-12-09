@@ -22,6 +22,20 @@ visit the [TRX main webpage](https://tee-ar-ex.github.io)
     - use ZIP_STORE, if compression is desired use ZIP_DEFLATE
     - Compressed TRX files will have to be decompressed before being loaded
 
+# Storage backends
+The TRX data model (header, positions, offsets, dpv, dps, groups, dpg and the accepted datatypes below) is separate from the container that stores it. The zip file or folder described above is the reference container, and the only one used to exchange TRX files.
+
+- Every implementation must read and write the reference container
+- An implementation may also read and write other containers (backends), for example a spatially chunked store for partial or remote reads
+- A backend must keep the whole data model, so that reference container → backend → reference container gives back the same TRX:
+    - The header, verbatim
+    - Every array with its shape and datatype, including float16 and bit
+    - Streamline order: on read, streamline `i` is `positions[offsets[i]:offsets[i+1]]`, and dpv rows follow positions, whatever order the backend stores vertices in
+    - Group names and indices, and dpg entries that are absent from some groups (absent stays absent, not filled)
+- A backend that cannot keep a component must refuse to write it, not store an approximation
+- Capabilities beyond the data model (spatial queries, multi-resolution levels, remote partial reads) are optional; an implementation that offers one through its API reports an error when the container in use does not support it
+- A backend container uses its own extension or marker and is never named `.trx`
+
 # Header
 Only (or mostly) for use-readability, read-time checks and broader compatibility.
 
